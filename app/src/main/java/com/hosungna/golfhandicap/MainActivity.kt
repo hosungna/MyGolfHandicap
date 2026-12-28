@@ -31,12 +31,28 @@ data class GolfRound(val date: String, val course: String, val score: Int, val r
 
 data class SavedCourse(val name: String, val rating: Double, val slope: Int)
 
-// Starter list: 25 verified 18-hole SoCal courses within ~50 miles of Downtown Los Angeles,
-// with Blue, White and Red tees (75 entries). Course Rating / Slope Rating come from the
-// official USGA National Course Rating Database (https://ncrdb.usga.org, retrieved 2026-12-28).
-// Ratings use the Men's USGA tee rating for Blue, White and Red; the one exception is
-// Navy Golf Course - Destroyer, whose Red tee is rated for Women only (73.6 / 129), so that
-// Red entry uses the Women's USGA rating (men's forward tee there is Gold, 68.1 / 117).
+// Starter list: 42 verified 18-hole SoCal courses within ~50 miles of Downtown Los Angeles
+// (145 tee entries), sorted alphabetically by course name with tees ordered longest to shortest.
+// Course Rating / Slope Rating come from the official USGA National Course Rating Database
+// (https://ncrdb.usga.org/courseTeeInfo?CourseID=..., retrieved 2026-12-28).
+// - v1.0.3 courses (25 courses, 75 Blue/White/Red entries) use the Men's USGA tee rating; the
+//   one exception is Navy Golf Course - Destroyer, whose Red tee is rated for Women only
+//   (73.6 / 129), so that Red entry uses the Women's USGA rating (men's forward tee there is
+//   Gold, 68.1 / 117).
+// - v1.0.4 adds 17 NCRDB-verified courses (70 entries) using their actual USGA tee names
+//   (Black, Blue, White, Gold, Yellow, Green, Silver, Copper, Orange, Hanse, Purple,
+//   Professional, etc.) with Men's USGA rating rows; combos and the short Family tee are
+//   omitted. CourseIDs: Balboa - Sepulveda (14478), Coyote Hills (2600), El Dorado Park
+//   (3661), Encino - Sepulveda (3286), Griffith Park - Harding (3613), Griffith Park - Wilson
+//   (3614), Hansen Dam (3287), Marshall Canyon (2182), Mile Square - Classic (3646; the single
+//   Mile Square entry NCRDB rates, the current consolidated 18), Oak Creek (2562), Rancho Park
+//   (3654), River View (3592), Rustic Canyon (2586), Tierra Rejada (3602; NCRDB tee names are
+//   Professional / Championship (BLACK) / Tournament (BLUE) / Players (WHITE) / Forward (GOLD)),
+//   The Links at Victoria (2160), Upland Hills (2423), Woodley Lakes (2167).
+// - Rancho Park (3654): NCRDB currently lists every tee with a "(TEMP)" suffix (temporary
+//   ratings); the numbers below are the official NCRDB values as published on 2026-12-28.
+// - Marshall Canyon (2182): men's tees are Blue / White / Silver; its Red tee is rated for
+//   Women only (72.3 / 123) and is not listed here.
 val STARTER_COURSES = listOf(
     SavedCourse("Alhambra Golf Course (Blue)", 65.6, 115),
     SavedCourse("Alhambra Golf Course (White)", 63.8, 111),
@@ -44,6 +60,10 @@ val STARTER_COURSES = listOf(
     SavedCourse("Angeles National Golf Club (Blue)", 72.4, 137),
     SavedCourse("Angeles National Golf Club (White)", 70.5, 132),
     SavedCourse("Angeles National Golf Club (Red)", 64.5, 117),
+    SavedCourse("Balboa Golf Course - Sepulveda (Black)", 70.5, 116),
+    SavedCourse("Balboa Golf Course - Sepulveda (Blue)", 69.4, 113),
+    SavedCourse("Balboa Golf Course - Sepulveda (White)", 68.3, 110),
+    SavedCourse("Balboa Golf Course - Sepulveda (Yellow)", 66.1, 105),
     SavedCourse("Black Gold Golf Club (Blue)", 71.5, 132),
     SavedCourse("Black Gold Golf Club (White)", 69.8, 127),
     SavedCourse("Black Gold Golf Club (Red)", 64.4, 113),
@@ -56,15 +76,40 @@ val STARTER_COURSES = listOf(
     SavedCourse("Chester Washington Golf Course (Blue)", 70.6, 124),
     SavedCourse("Chester Washington Golf Course (White)", 69.6, 120),
     SavedCourse("Chester Washington Golf Course (Red)", 66.9, 114),
+    SavedCourse("Coyote Hills Golf Course (Gold)", 72.1, 134),
+    SavedCourse("Coyote Hills Golf Course (Black)", 69.9, 128),
+    SavedCourse("Coyote Hills Golf Course (Blue)", 68.2, 124),
+    SavedCourse("Coyote Hills Golf Course (White)", 66.0, 119),
+    SavedCourse("Coyote Hills Golf Course (Green)", 62.8, 110),
     SavedCourse("DeBell Golf Club (Blue)", 69.0, 120),
     SavedCourse("DeBell Golf Club (White)", 67.6, 117),
     SavedCourse("DeBell Golf Club (Red)", 65.9, 113),
     SavedCourse("Diamond Bar Golf Course (Blue)", 71.4, 128),
     SavedCourse("Diamond Bar Golf Course (White)", 69.5, 123),
     SavedCourse("Diamond Bar Golf Course (Red)", 64.8, 113),
+    SavedCourse("El Dorado Park Golf Course (Black)", 73.0, 132),
+    SavedCourse("El Dorado Park Golf Course (Blue)", 71.0, 127),
+    SavedCourse("El Dorado Park Golf Course (White)", 69.8, 124),
+    SavedCourse("El Dorado Park Golf Course (Gold)", 67.1, 117),
     SavedCourse("El Prado Golf Course - Chino Creek (Blue)", 72.8, 130),
     SavedCourse("El Prado Golf Course - Chino Creek (White)", 70.4, 124),
     SavedCourse("El Prado Golf Course - Chino Creek (Red)", 67.2, 115),
+    SavedCourse("Encino Golf Course - Sepulveda (Black)", 71.8, 118),
+    SavedCourse("Encino Golf Course - Sepulveda (Blue)", 69.9, 113),
+    SavedCourse("Encino Golf Course - Sepulveda (White)", 67.7, 107),
+    SavedCourse("Encino Golf Course - Sepulveda (Yellow)", 63.9, 98),
+    SavedCourse("Griffith Park - Harding (Black)", 71.4, 121),
+    SavedCourse("Griffith Park - Harding (Blue)", 70.0, 118),
+    SavedCourse("Griffith Park - Harding (White)", 68.7, 115),
+    SavedCourse("Griffith Park - Harding (Yellow)", 63.0, 101),
+    SavedCourse("Griffith Park - Wilson (Black)", 73.0, 126),
+    SavedCourse("Griffith Park - Wilson (Blue)", 71.7, 122),
+    SavedCourse("Griffith Park - Wilson (White)", 70.2, 118),
+    SavedCourse("Griffith Park - Wilson (Yellow)", 65.0, 105),
+    SavedCourse("Hansen Dam Golf Course (Black)", 72.1, 124),
+    SavedCourse("Hansen Dam Golf Course (Blue)", 70.5, 120),
+    SavedCourse("Hansen Dam Golf Course (White)", 68.4, 116),
+    SavedCourse("Hansen Dam Golf Course (Yellow)", 65.7, 109),
     SavedCourse("Industry Hills - The Babe (Blue)", 72.3, 131),
     SavedCourse("Industry Hills - The Babe (White)", 70.1, 125),
     SavedCourse("Industry Hills - The Babe (Red)", 66.6, 116),
@@ -80,21 +125,46 @@ val STARTER_COURSES = listOf(
     SavedCourse("Los Verdes Golf Course (Blue)", 72.4, 125),
     SavedCourse("Los Verdes Golf Course (White)", 70.7, 121),
     SavedCourse("Los Verdes Golf Course (Red)", 68.2, 115),
+    SavedCourse("Marshall Canyon Golf Course (Blue)", 69.8, 123),
+    SavedCourse("Marshall Canyon Golf Course (White)", 68.5, 120),
+    SavedCourse("Marshall Canyon Golf Course (Silver)", 65.2, 113),
+    SavedCourse("Mile Square Golf Course - Classic (Black)", 72.3, 127),
+    SavedCourse("Mile Square Golf Course - Classic (Blue)", 70.7, 123),
+    SavedCourse("Mile Square Golf Course - Classic (White)", 68.6, 118),
+    SavedCourse("Mile Square Golf Course - Classic (Yellow)", 66.3, 112),
+    SavedCourse("Mile Square Golf Course - Classic (Green)", 64.1, 106),
     SavedCourse("Mountain Meadows Golf Course (Blue)", 71.6, 128),
     SavedCourse("Mountain Meadows Golf Course (White)", 70.1, 124),
     SavedCourse("Mountain Meadows Golf Course (Red)", 67.3, 117),
     SavedCourse("Navy Golf Course - Destroyer (Blue)", 72.4, 129),
     SavedCourse("Navy Golf Course - Destroyer (White)", 70.8, 125),
     SavedCourse("Navy Golf Course - Destroyer (Red)", 73.6, 129),
+    SavedCourse("Oak Creek Golf Club (Black)", 72.5, 133),
+    SavedCourse("Oak Creek Golf Club (Gold)", 71.2, 130),
+    SavedCourse("Oak Creek Golf Club (White)", 69.2, 127),
+    SavedCourse("Oak Creek Golf Club (Copper)", 66.2, 118),
+    SavedCourse("Oak Creek Golf Club (Silver)", 64.1, 112),
+    SavedCourse("Rancho Park Golf Course (Black)", 71.9, 128),
+    SavedCourse("Rancho Park Golf Course (Blue)", 70.0, 123),
+    SavedCourse("Rancho Park Golf Course (White)", 68.3, 119),
+    SavedCourse("Rancho Park Golf Course (Yellow)", 66.2, 113),
     SavedCourse("Recreation Park 18 (Blue)", 70.2, 119),
     SavedCourse("Recreation Park 18 (White)", 69.1, 116),
     SavedCourse("Recreation Park 18 (Red)", 68.1, 113),
     SavedCourse("Rio Hondo Golf Club (Blue)", 70.9, 125),
     SavedCourse("Rio Hondo Golf Club (White)", 69.3, 121),
     SavedCourse("Rio Hondo Golf Club (Red)", 64.6, 109),
+    SavedCourse("River View Golf Club (Blue)", 68.4, 120),
+    SavedCourse("River View Golf Club (White)", 65.6, 115),
+    SavedCourse("River View Golf Club (Red)", 63.1, 108),
     SavedCourse("Riviera Country Club (Blue)", 74.7, 139),
     SavedCourse("Riviera Country Club (White)", 72.4, 132),
     SavedCourse("Riviera Country Club (Red)", 67.0, 118),
+    SavedCourse("Rustic Canyon Golf Course (Orange)", 73.8, 134),
+    SavedCourse("Rustic Canyon Golf Course (Blue)", 71.8, 129),
+    SavedCourse("Rustic Canyon Golf Course (Hanse)", 71.0, 127),
+    SavedCourse("Rustic Canyon Golf Course (Purple)", 69.1, 123),
+    SavedCourse("Rustic Canyon Golf Course (Yellow)", 65.7, 115),
     SavedCourse("San Dimas Canyon Golf Course (Blue)", 71.4, 124),
     SavedCourse("San Dimas Canyon Golf Course (White)", 69.5, 120),
     SavedCourse("San Dimas Canyon Golf Course (Red)", 66.5, 112),
@@ -107,12 +177,28 @@ val STARTER_COURSES = listOf(
     SavedCourse("Strawberry Farms Golf Club (Blue)", 71.0, 129),
     SavedCourse("Strawberry Farms Golf Club (White)", 69.0, 124),
     SavedCourse("Strawberry Farms Golf Club (Red)", 63.5, 109),
+    SavedCourse("The Links at Victoria (Blue)", 72.6, 127),
+    SavedCourse("The Links at Victoria (White)", 70.6, 122),
+    SavedCourse("The Links at Victoria (Gold)", 67.7, 116),
+    SavedCourse("The Links at Victoria (Red)", 63.5, 105),
+    SavedCourse("Tierra Rejada Golf Club (Professional)", 73.8, 136),
+    SavedCourse("Tierra Rejada Golf Club (Black)", 71.4, 130),
+    SavedCourse("Tierra Rejada Golf Club (Blue)", 69.3, 124),
+    SavedCourse("Tierra Rejada Golf Club (White)", 66.9, 118),
+    SavedCourse("Tierra Rejada Golf Club (Gold)", 64.7, 112),
+    SavedCourse("Upland Hills Country Club (Blue)", 67.1, 119),
+    SavedCourse("Upland Hills Country Club (White)", 65.3, 115),
+    SavedCourse("Upland Hills Country Club (Red)", 62.7, 108),
     SavedCourse("Westridge Golf Club (Blue)", 70.1, 128),
     SavedCourse("Westridge Golf Club (White)", 68.4, 123),
     SavedCourse("Westridge Golf Club (Red)", 65.8, 116),
     SavedCourse("Whittier Narrows - River/Pine (Blue)", 72.5, 123),
     SavedCourse("Whittier Narrows - River/Pine (White)", 71.5, 120),
     SavedCourse("Whittier Narrows - River/Pine (Red)", 69.1, 114),
+    SavedCourse("Woodley Lakes Golf Course (Black)", 71.5, 119),
+    SavedCourse("Woodley Lakes Golf Course (Blue)", 70.3, 116),
+    SavedCourse("Woodley Lakes Golf Course (White)", 68.9, 113),
+    SavedCourse("Woodley Lakes Golf Course (Yellow)", 66.3, 106),
 )
 
 data class HandicapResult(val index: Double?, val used: Int, val adjustment: Double, val message: String)
@@ -184,8 +270,25 @@ fun GolfHandicapApp() {
                     }
                 }
                 item { Text("Add an 18-hole round", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
-                item { OutlinedTextField(date, { date = it }, label = { Text("Date (e.g. 2026-12-27)") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
                 item {
+                    OutlinedTextField(
+                        value = date,
+                        onValueChange = { input -> date = input.filter { it.isDigit() }.take(8) },
+                        label = { Text("Date (MMDDYYYY)") },
+                        placeholder = { Text("e.g. 12282026") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    )
+                }
+                item {
+                    Column(Modifier.fillMaxWidth()) {
+                    Text(
+                        "Add course manually if you don't see it from the list",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(4.dp))
                     val filteredCourses = remember(course, savedCourses) {
                         val q = course.trim()
                         when {
@@ -235,6 +338,7 @@ fun GolfHandicapApp() {
                             }
                         }
                     }
+                    }
                 }
                 item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     NumberField(score, { score = it }, "Gross score", Modifier.weight(1f))
@@ -246,17 +350,19 @@ fun GolfHandicapApp() {
                 } }
                 item {
                     Button(onClick = {
-                        val s = score.toIntOrNull(); val r = rating.toDoubleOrNull(); val sl = slope.toIntOrNull(); val pc = pcc.toDoubleOrNull()
+                        val dateError = validateDateInput(date)
+                        val s = score.trim().toIntOrNull(); val r = rating.trim().toDoubleOrNull(); val sl = slope.trim().toIntOrNull(); val pc = pcc.trim().toDoubleOrNull()
                         error = when {
-                            s == null || s !in 18..300 -> "Enter a valid adjusted gross score."
-                            r == null || r !in 20.0..100.0 -> "Enter a valid course rating."
+                            dateError != null -> dateError
+                            s == null || s !in 50..180 -> "Gross score must be between 50 and 180."
+                            r == null || r !in 50.0..85.0 -> "Course rating must be between 50.0 and 85.0."
                             sl == null || sl !in 55..155 -> "Slope rating must be between 55 and 155."
                             pc == null || pc !in -1.0..3.0 -> "PCC adjustment must be between -1 and 3."
                             else -> ""
                         }
                         if (error.isEmpty()) {
                             val cleanCourse = course.trim().ifBlank { "Course" }
-                            rounds = (listOf(GolfRound(date.ifBlank { "No date" }, cleanCourse, s!!, r!!, sl!!, pc!!)) + rounds).take(20)
+                            rounds = (listOf(GolfRound(dateInputToIso(date), cleanCourse, s!!, r!!, sl!!, pc!!)) + rounds).take(20)
                             prefs.edit().putString("rounds", saveRounds(rounds)).apply()
                             if (cleanCourse != "Course") {
                                 val updated = (listOf(SavedCourse(cleanCourse, r, sl)) + savedCourses.filterNot { it.name.equals(cleanCourse, ignoreCase = true) }).take(50)
@@ -275,7 +381,7 @@ fun GolfHandicapApp() {
                         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column(Modifier.weight(1f)) {
                                 Text(round.course, fontWeight = FontWeight.SemiBold)
-                                Text("${round.date}  •  Score ${round.score}  •  Rating ${round.rating} / Slope ${round.slope}", style = MaterialTheme.typography.bodySmall)
+                                Text("${formatDisplayDate(round.date)}  •  Score ${round.score}  •  Rating ${round.rating} / Slope ${round.slope}", style = MaterialTheme.typography.bodySmall)
                                 Text("Differential: ${String.format("%.1f", round.differential)}", style = MaterialTheme.typography.bodyMedium)
                             }
                             TextButton(onClick = {
@@ -355,4 +461,71 @@ fun mergeCourses(userCourses: List<SavedCourse>): List<SavedCourse> {
         if (seen.add(key)) result.add(c)
     }
     return result
+}
+
+// Date input format is MMDDYYYY (8 digits, numeric keyboard). New rounds are stored as
+// canonical YYYY-MM-DD; rounds saved by older versions (YYYY-MM-DD, MM/DD/YYYY, 6-digit
+// MMDDYY, "No date", or free text) still display without crashing.
+private val DATE_INPUT_REGEX = Regex("^\\d{8}$")
+private val ISO_DATE_REGEX = Regex("^(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})$")
+private val SLASH_DATE_REGEX = Regex("^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})$")
+private val SIX_DIGIT_DATE_REGEX = Regex("^(\\d{2})(\\d{2})(\\d{2})$")
+
+fun isLeapYear(year: Int): Boolean = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
+
+fun daysInMonth(month: Int, year: Int): Int = when (month) {
+    1, 3, 5, 7, 8, 10, 12 -> 31
+    4, 6, 9, 11 -> 30
+    2 -> if (isLeapYear(year)) 29 else 28
+    else -> 0
+}
+
+/** Validates an MMDDYYYY input string. Returns a friendly error message, or null when valid. */
+fun validateDateInput(input: String): String? {
+    val v = input.trim()
+    if (v.isEmpty()) return "Enter the date as MMDDYYYY (e.g. 12282026)."
+    if (!DATE_INPUT_REGEX.matches(v)) return "Date must be 8 digits in MMDDYYYY format (e.g. 12282026)."
+    val month = v.substring(0, 2).toInt()
+    val day = v.substring(2, 4).toInt()
+    val year = v.substring(4, 8).toInt()
+    if (month !in 1..12) return "Month must be 01–12 in MMDDYYYY format (e.g. 12282026)."
+    if (year !in 1900..2100) return "Year must be a 4-digit year between 1900 and 2100."
+    if (day !in 1..31 || day > daysInMonth(month, year)) return "Day ${v.substring(2, 4)} is not valid for month ${v.substring(0, 2)}."
+    return null
+}
+
+/** Converts a validated 8-digit MMDDYYYY string to the stored YYYY-MM-DD format. */
+fun dateInputToIso(input: String): String {
+    val v = input.trim()
+    return "${v.substring(4, 8)}-${v.substring(0, 2)}-${v.substring(2, 4)}"
+}
+
+/** Formats a saved round date as MM/DD/YYYY; unrecognized legacy text is returned as-is. */
+fun formatDisplayDate(saved: String): String {
+    val v = saved.trim()
+    if (v.isEmpty()) return v
+    if (DATE_INPUT_REGEX.matches(v)) {
+        return "${v.substring(0, 2)}/${v.substring(2, 4)}/${v.substring(4, 8)}"
+    }
+    val iso = ISO_DATE_REGEX.matchEntire(v)
+    if (iso != null) {
+        val y = iso.groupValues[1]
+        val m = iso.groupValues[2]
+        val d = iso.groupValues[3]
+        return "${m.padStart(2, '0')}/${d.padStart(2, '0')}/$y"
+    }
+    val slash = SLASH_DATE_REGEX.matchEntire(v)
+    if (slash != null) {
+        val m = slash.groupValues[1]
+        val d = slash.groupValues[2]
+        val y = slash.groupValues[3]
+        return "${m.padStart(2, '0')}/${d.padStart(2, '0')}/$y"
+    }
+    val six = SIX_DIGIT_DATE_REGEX.matchEntire(v)
+    if (six != null) {
+        val m = six.groupValues[1].toInt()
+        val d = six.groupValues[2].toInt()
+        if (m in 1..12 && d in 1..31) return "${six.groupValues[1]}/${six.groupValues[2]}/20${six.groupValues[3]}"
+    }
+    return v
 }
