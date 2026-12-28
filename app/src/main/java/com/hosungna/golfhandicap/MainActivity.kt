@@ -151,7 +151,7 @@ fun GolfHandicapApp() {
     }
 }
 
-/** Google test banner. TODO: replace the test unit ID with your production AdMob banner ID. */
+/** Bottom Banner ad unit for My Golf Handicap. */
 @Composable
 fun BannerAdView() {
     AndroidView(
@@ -159,8 +159,8 @@ fun BannerAdView() {
         factory = { context ->
             AdView(context).apply {
                 setAdSize(AdSize.BANNER)
-                // TODO: Replace with your real AdMob Banner Ad Unit ID before publishing.
-                adUnitId = "ca-app-pub-3940256099942544/6300978111"
+                // Production AdMob Banner Ad Unit ID (Bottom Banner).
+                adUnitId = "ca-app-pub-2947983745736162/5118747967"
                 layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 loadAd(AdRequest.Builder().build())
             }
