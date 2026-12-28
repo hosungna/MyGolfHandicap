@@ -29,6 +29,20 @@ data class GolfRound(val date: String, val course: String, val score: Int, val r
     val differential: Double get() = floor(((score - rating - pcc) * 113.0 / slope) * 10.0 + 0.5) / 10.0
 }
 
+data class SavedCourse(val name: String, val rating: Double, val slope: Int)
+
+// Starter list of popular courses (typical White/Regular tees — verify against your scorecard).
+val STARTER_COURSES = listOf(
+    SavedCourse("Griffith Park - Wilson (White)", 70.6, 121),
+    SavedCourse("Griffith Park - Harding (White)", 69.2, 118),
+    SavedCourse("Rancho Park (White)", 69.9, 123),
+    SavedCourse("Brookside #1 (White)", 70.4, 121),
+    SavedCourse("Torrey Pines South (White)", 72.1, 134),
+    SavedCourse("Torrey Pines North (White)", 69.8, 126),
+    SavedCourse("Riviera Country Club (White)", 72.0, 131),
+    SavedCourse("Pebble Beach Golf Links (White)", 71.7, 136)
+)
+
 data class HandicapResult(val index: Double?, val used: Int, val adjustment: Double, val message: String)
 
 object HandicapCalculator {
@@ -70,6 +84,8 @@ fun GolfHandicapApp() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("golf_handicap", 0) }
     var rounds by remember { mutableStateOf(loadRounds(prefs.getString("rounds", "[]") ?: "[]")) }
+    var savedCourses by remember { mutableStateOf(mergeCourses(loadCourses(prefs.getString("courses_v1", "[]") ?: "[]"))) }
+    var courseMenuExpanded by remember { mutableStateOf(false) }
     var date by remember { mutableStateOf("") }
     var course by remember { mutableStateOf("") }
     var score by remember { mutableStateOf("") }
@@ -97,9 +113,52 @@ fun GolfHandicapApp() {
                 }
                 item { Text("Add an 18-hole round", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
                 item { OutlinedTextField(date, { date = it }, label = { Text("Date (e.g. 2026-12-27)") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
-                item { OutlinedTextField(course, { course = it }, label = { Text("Course / tee name") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
+                item {
+                    val filteredCourses = remember(course, savedCourses) {
+                        val q = course.trim()
+                        if (q.isEmpty()) savedCourses
+                        else savedCourses.filter { it.name.contains(q, ignoreCase = true) }
+                    }
+                    ExposedDropdownMenuBox(
+                        expanded = courseMenuExpanded && filteredCourses.isNotEmpty(),
+                        onExpandedChange = { courseMenuExpanded = it }
+                    ) {
+                        OutlinedTextField(
+                            value = course,
+                            onValueChange = {
+                                course = it
+                                courseMenuExpanded = true
+                            },
+                            label = { Text("Course / tee name") },
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = courseMenuExpanded) },
+                            modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryEditable),
+                            singleLine = true
+                        )
+                        ExposedDropdownMenu(
+                            expanded = courseMenuExpanded && filteredCourses.isNotEmpty(),
+                            onDismissRequest = { courseMenuExpanded = false }
+                        ) {
+                            filteredCourses.forEach { preset ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Column {
+                                            Text(preset.name, fontWeight = FontWeight.Medium)
+                                            Text("Rating ${preset.rating} / Slope ${preset.slope}", style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    },
+                                    onClick = {
+                                        course = preset.name
+                                        rating = preset.rating.toString()
+                                        slope = preset.slope.toString()
+                                        courseMenuExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
                 item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NumberField(score, { score = it }, "Adjusted gross score", Modifier.weight(1f))
+                    NumberField(score, { score = it }, "Gross score", Modifier.weight(1f))
                     NumberField(rating, { rating = it }, "Course rating", Modifier.weight(1f))
                 } }
                 item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -117,8 +176,14 @@ fun GolfHandicapApp() {
                             else -> ""
                         }
                         if (error.isEmpty()) {
-                            rounds = (listOf(GolfRound(date.ifBlank { "No date" }, course.ifBlank { "Course" }, s!!, r!!, sl!!, pc!!)) + rounds).take(20)
+                            val cleanCourse = course.trim().ifBlank { "Course" }
+                            rounds = (listOf(GolfRound(date.ifBlank { "No date" }, cleanCourse, s!!, r!!, sl!!, pc!!)) + rounds).take(20)
                             prefs.edit().putString("rounds", saveRounds(rounds)).apply()
+                            if (cleanCourse != "Course") {
+                                val updated = (listOf(SavedCourse(cleanCourse, r, sl)) + savedCourses.filterNot { it.name.equals(cleanCourse, ignoreCase = true) }).take(50)
+                                savedCourses = updated
+                                prefs.edit().putString("courses_v1", saveCoursesJson(updated)).apply()
+                            }
                             date = ""; course = ""; score = ""; rating = ""; slope = "113"; pcc = "0"
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text("Add round") }
@@ -154,18 +219,20 @@ fun GolfHandicapApp() {
 /** Bottom Banner ad unit for My Golf Handicap. */
 @Composable
 fun BannerAdView() {
-    AndroidView(
-        modifier = Modifier.fillMaxWidth().height(50.dp),
-        factory = { context ->
-            AdView(context).apply {
-                setAdSize(AdSize.BANNER)
-                // Production AdMob Banner Ad Unit ID (Bottom Banner).
-                adUnitId = "ca-app-pub-2947983745736162/5118747967"
-                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                loadAd(AdRequest.Builder().build())
+    Box(modifier = Modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+        AndroidView(
+            modifier = Modifier.fillMaxWidth().height(50.dp),
+            factory = { context ->
+                AdView(context).apply {
+                    setAdSize(AdSize.BANNER)
+                    // Production AdMob Banner Ad Unit ID (Bottom Banner).
+                    adUnitId = "ca-app-pub-2947983745736162/5118747967"
+                    layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    loadAd(AdRequest.Builder().build())
+                }
             }
-        }
-    )
+        )
+    }
 }
 
 @Composable
@@ -185,4 +252,28 @@ fun saveRounds(rounds: List<GolfRound>): String {
     val array = JSONArray()
     rounds.forEach { r -> array.put(JSONObject().put("date", r.date).put("course", r.course).put("score", r.score).put("rating", r.rating).put("slope", r.slope).put("pcc", r.pcc)) }
     return array.toString()
+}
+
+fun loadCourses(json: String): List<SavedCourse> = try {
+    val array = JSONArray(json)
+    (0 until array.length()).map { i ->
+        val o = array.getJSONObject(i)
+        SavedCourse(o.getString("name"), o.getDouble("rating"), o.getInt("slope"))
+    }
+} catch (_: Exception) { emptyList() }
+
+fun saveCoursesJson(courses: List<SavedCourse>): String {
+    val array = JSONArray()
+    courses.forEach { c -> array.put(JSONObject().put("name", c.name).put("rating", c.rating).put("slope", c.slope)) }
+    return array.toString()
+}
+
+fun mergeCourses(userCourses: List<SavedCourse>): List<SavedCourse> {
+    val seen = mutableSetOf<String>()
+    val result = mutableListOf<SavedCourse>()
+    (userCourses + STARTER_COURSES).forEach { c ->
+        val key = c.name.trim().lowercase()
+        if (seen.add(key)) result.add(c)
+    }
+    return result
 }
