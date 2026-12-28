@@ -31,16 +31,88 @@ data class GolfRound(val date: String, val course: String, val score: Int, val r
 
 data class SavedCourse(val name: String, val rating: Double, val slope: Int)
 
-// Starter list of popular courses (typical White/Regular tees — verify against your scorecard).
+// Starter list: 25 verified 18-hole SoCal courses within ~50 miles of Downtown Los Angeles,
+// with Blue, White and Red tees (75 entries). Course Rating / Slope Rating come from the
+// official USGA National Course Rating Database (https://ncrdb.usga.org, retrieved 2026-12-28).
+// Ratings use the Men's USGA tee rating for Blue, White and Red; the one exception is
+// Navy Golf Course - Destroyer, whose Red tee is rated for Women only (73.6 / 129), so that
+// Red entry uses the Women's USGA rating (men's forward tee there is Gold, 68.1 / 117).
 val STARTER_COURSES = listOf(
-    SavedCourse("Griffith Park - Wilson (White)", 70.6, 121),
-    SavedCourse("Griffith Park - Harding (White)", 69.2, 118),
-    SavedCourse("Rancho Park (White)", 69.9, 123),
-    SavedCourse("Brookside #1 (White)", 70.4, 121),
-    SavedCourse("Torrey Pines South (White)", 72.1, 134),
-    SavedCourse("Torrey Pines North (White)", 69.8, 126),
-    SavedCourse("Riviera Country Club (White)", 72.0, 131),
-    SavedCourse("Pebble Beach Golf Links (White)", 71.7, 136)
+    SavedCourse("Alhambra Golf Course (Blue)", 65.6, 115),
+    SavedCourse("Alhambra Golf Course (White)", 63.8, 111),
+    SavedCourse("Alhambra Golf Course (Red)", 62.2, 107),
+    SavedCourse("Angeles National Golf Club (Blue)", 72.4, 137),
+    SavedCourse("Angeles National Golf Club (White)", 70.5, 132),
+    SavedCourse("Angeles National Golf Club (Red)", 64.5, 117),
+    SavedCourse("Black Gold Golf Club (Blue)", 71.5, 132),
+    SavedCourse("Black Gold Golf Club (White)", 69.8, 127),
+    SavedCourse("Black Gold Golf Club (Red)", 64.4, 113),
+    SavedCourse("Brookside #1 (Blue)", 72.7, 130),
+    SavedCourse("Brookside #1 (White)", 71.2, 126),
+    SavedCourse("Brookside #1 (Red)", 69.4, 121),
+    SavedCourse("Brookside #2 (Blue)", 69.3, 121),
+    SavedCourse("Brookside #2 (White)", 67.8, 117),
+    SavedCourse("Brookside #2 (Red)", 66.0, 113),
+    SavedCourse("Chester Washington Golf Course (Blue)", 70.6, 124),
+    SavedCourse("Chester Washington Golf Course (White)", 69.6, 120),
+    SavedCourse("Chester Washington Golf Course (Red)", 66.9, 114),
+    SavedCourse("DeBell Golf Club (Blue)", 69.0, 120),
+    SavedCourse("DeBell Golf Club (White)", 67.6, 117),
+    SavedCourse("DeBell Golf Club (Red)", 65.9, 113),
+    SavedCourse("Diamond Bar Golf Course (Blue)", 71.4, 128),
+    SavedCourse("Diamond Bar Golf Course (White)", 69.5, 123),
+    SavedCourse("Diamond Bar Golf Course (Red)", 64.8, 113),
+    SavedCourse("El Prado Golf Course - Chino Creek (Blue)", 72.8, 130),
+    SavedCourse("El Prado Golf Course - Chino Creek (White)", 70.4, 124),
+    SavedCourse("El Prado Golf Course - Chino Creek (Red)", 67.2, 115),
+    SavedCourse("Industry Hills - The Babe (Blue)", 72.3, 131),
+    SavedCourse("Industry Hills - The Babe (White)", 70.1, 125),
+    SavedCourse("Industry Hills - The Babe (Red)", 66.6, 116),
+    SavedCourse("Industry Hills - The Ike (Blue)", 73.1, 135),
+    SavedCourse("Industry Hills - The Ike (White)", 71.0, 128),
+    SavedCourse("Industry Hills - The Ike (Red)", 68.1, 120),
+    SavedCourse("La Mirada Golf Course (Blue)", 69.2, 119),
+    SavedCourse("La Mirada Golf Course (White)", 67.9, 116),
+    SavedCourse("La Mirada Golf Course (Red)", 66.1, 112),
+    SavedCourse("Los Amigos Golf Course (Blue)", 69.2, 120),
+    SavedCourse("Los Amigos Golf Course (White)", 67.7, 116),
+    SavedCourse("Los Amigos Golf Course (Red)", 66.4, 113),
+    SavedCourse("Los Verdes Golf Course (Blue)", 72.4, 125),
+    SavedCourse("Los Verdes Golf Course (White)", 70.7, 121),
+    SavedCourse("Los Verdes Golf Course (Red)", 68.2, 115),
+    SavedCourse("Mountain Meadows Golf Course (Blue)", 71.6, 128),
+    SavedCourse("Mountain Meadows Golf Course (White)", 70.1, 124),
+    SavedCourse("Mountain Meadows Golf Course (Red)", 67.3, 117),
+    SavedCourse("Navy Golf Course - Destroyer (Blue)", 72.4, 129),
+    SavedCourse("Navy Golf Course - Destroyer (White)", 70.8, 125),
+    SavedCourse("Navy Golf Course - Destroyer (Red)", 73.6, 129),
+    SavedCourse("Recreation Park 18 (Blue)", 70.2, 119),
+    SavedCourse("Recreation Park 18 (White)", 69.1, 116),
+    SavedCourse("Recreation Park 18 (Red)", 68.1, 113),
+    SavedCourse("Rio Hondo Golf Club (Blue)", 70.9, 125),
+    SavedCourse("Rio Hondo Golf Club (White)", 69.3, 121),
+    SavedCourse("Rio Hondo Golf Club (Red)", 64.6, 109),
+    SavedCourse("Riviera Country Club (Blue)", 74.7, 139),
+    SavedCourse("Riviera Country Club (White)", 72.4, 132),
+    SavedCourse("Riviera Country Club (Red)", 67.0, 118),
+    SavedCourse("San Dimas Canyon Golf Course (Blue)", 71.4, 124),
+    SavedCourse("San Dimas Canyon Golf Course (White)", 69.5, 120),
+    SavedCourse("San Dimas Canyon Golf Course (Red)", 66.5, 112),
+    SavedCourse("Santa Anita Golf Course (Blue)", 70.2, 120),
+    SavedCourse("Santa Anita Golf Course (White)", 68.7, 116),
+    SavedCourse("Santa Anita Golf Course (Red)", 67.5, 113),
+    SavedCourse("Skylinks at Long Beach (Blue)", 70.5, 122),
+    SavedCourse("Skylinks at Long Beach (White)", 69.1, 119),
+    SavedCourse("Skylinks at Long Beach (Red)", 66.6, 113),
+    SavedCourse("Strawberry Farms Golf Club (Blue)", 71.0, 129),
+    SavedCourse("Strawberry Farms Golf Club (White)", 69.0, 124),
+    SavedCourse("Strawberry Farms Golf Club (Red)", 63.5, 109),
+    SavedCourse("Westridge Golf Club (Blue)", 70.1, 128),
+    SavedCourse("Westridge Golf Club (White)", 68.4, 123),
+    SavedCourse("Westridge Golf Club (Red)", 65.8, 116),
+    SavedCourse("Whittier Narrows - River/Pine (Blue)", 72.5, 123),
+    SavedCourse("Whittier Narrows - River/Pine (White)", 71.5, 120),
+    SavedCourse("Whittier Narrows - River/Pine (Red)", 69.1, 114),
 )
 
 data class HandicapResult(val index: Double?, val used: Int, val adjustment: Double, val message: String)
@@ -116,8 +188,14 @@ fun GolfHandicapApp() {
                 item {
                     val filteredCourses = remember(course, savedCourses) {
                         val q = course.trim()
-                        if (q.isEmpty()) savedCourses
-                        else savedCourses.filter { it.name.contains(q, ignoreCase = true) }
+                        when {
+                            q.isEmpty() -> savedCourses
+                            savedCourses.any { it.name.equals(q, ignoreCase = true) } -> savedCourses
+                            else -> {
+                                val tokens = q.split(Regex("\\s+")).filter { it.isNotEmpty() }
+                                savedCourses.filter { c -> tokens.all { c.name.contains(it, ignoreCase = true) } }
+                            }
+                        }
                     }
                     ExposedDropdownMenuBox(
                         expanded = courseMenuExpanded && filteredCourses.isNotEmpty(),
@@ -136,7 +214,8 @@ fun GolfHandicapApp() {
                         )
                         ExposedDropdownMenu(
                             expanded = courseMenuExpanded && filteredCourses.isNotEmpty(),
-                            onDismissRequest = { courseMenuExpanded = false }
+                            onDismissRequest = { courseMenuExpanded = false },
+                            modifier = Modifier.heightIn(max = 420.dp)
                         ) {
                             filteredCourses.forEach { preset ->
                                 DropdownMenuItem(
