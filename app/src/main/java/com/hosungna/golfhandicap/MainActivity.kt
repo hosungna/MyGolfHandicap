@@ -15,6 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -264,6 +265,7 @@ fun GolfHandicapApp() {
     var rating by remember { mutableStateOf("") }
     var slope by remember { mutableStateOf("113") }
     var pcc by remember { mutableStateOf("0") }
+    var par by rememberSaveable { mutableStateOf("72") }
     var error by remember { mutableStateOf("") }
     val result = HandicapCalculator.calculate(rounds)
 
@@ -295,13 +297,6 @@ fun GolfHandicapApp() {
                             Text("${rounds.size} rounds saved", style = MaterialTheme.typography.bodySmall, color = Color(0xFFD8B86A))
                         }
                     }
-                }
-                item {
-                    CourseHandicapCard(courses = savedCourses, handicapIndex = result.index, onSaveCourse = { saved ->
-                        val updated = (listOf(saved) + savedCourses.filterNot { it.name.equals(saved.name, ignoreCase = true) }).take(50)
-                        savedCourses = updated
-                        prefs.edit().putString("courses_v1", saveCoursesJson(updated)).apply()
-                    })
                 }
                 item { Text("Add an 18-hole round", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
                 item {
@@ -389,7 +384,7 @@ fun GolfHandicapApp() {
                             }
                         }
                     }
-                    // v1.0.7: "Add course manually" box directly below the course picker.
+                    // v1.0.8: the ONE "Add course manually" box, directly below the single course picker.
                     Spacer(Modifier.height(8.dp))
                     ManualCourseBox(
                         accentColor = Color(0xFF0B4D31),
@@ -402,6 +397,17 @@ fun GolfHandicapApp() {
                             slope = saved.slope.toString()
                             courseMenuExpanded = false
                         }
+                    )
+                    // v1.0.8: single inline Course Handicap banner (editable Par) right below the
+                    // one course picker / Add course manually box, inside the Add Round flow.
+                    Spacer(Modifier.height(8.dp))
+                    CourseHandicapBanner(
+                        handicapIndex = result.index,
+                        course = course,
+                        rating = rating,
+                        slope = slope,
+                        par = par,
+                        onParChange = { par = it }
                     )
                     }
                 }
@@ -467,185 +473,109 @@ fun GolfHandicapApp() {
 }
 
 /**
- * v1.0.6: Course Handicap calculator, placed right under the index card.
+ * v1.0.8: Inline Course Handicap banner shown directly under the single course picker
+ * (+ Add course manually box) inside the Add Round flow. The picker and the manual box
+ * both fill the same course / rating / slope fields, so this banner always reflects the
+ * course about to be saved.
  * WHS formula: Course Handicap = round(Handicap Index × (Slope Rating ÷ 113) + (Course Rating − Par)).
- * A plus (negative) result is shown in standard golf notation, e.g. "+2".
+ * A plus (negative) result is shown in standard golf notation, e.g. "+2 strokes".
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CourseHandicapCard(courses: List<SavedCourse>, handicapIndex: Double?, onSaveCourse: (SavedCourse) -> Unit) {
+fun CourseHandicapBanner(
+    handicapIndex: Double?,
+    course: String,
+    rating: String,
+    slope: String,
+    par: String,
+    onParChange: (String) -> Unit
+) {
     val mastersGreen = Color(0xFF0B4D31)
+    val emerald = Color(0xFF176B45)
     if (handicapIndex == null) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-        ) {
-            Text(
-                "Add 3 rounds to calculate Course Handicap",
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        Text(
+            "Add 3 rounds to see your Course Handicap",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, top = 2.dp)
+        )
         return
     }
-    var expanded by rememberSaveable { mutableStateOf(true) }
-    var chCourse by rememberSaveable { mutableStateOf("") }
-    var chRating by rememberSaveable { mutableStateOf("") }
-    var chSlope by rememberSaveable { mutableStateOf("") }
-    var chPar by rememberSaveable { mutableStateOf("72") }
-    var chMenuExpanded by remember { mutableStateOf(false) }
-
-    Card(
+    val ratingValue = rating.trim().toDoubleOrNull()
+    val slopeValue = slope.trim().toIntOrNull()
+    if (course.trim().isEmpty() || ratingValue == null || slopeValue == null) {
+        Text(
+            "Select a course / tee to see your Course Handicap",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, top = 2.dp)
+        )
+        return
+    }
+    val parValue = par.trim().toIntOrNull()
+    val parValid = parValue != null && parValue in 54..78
+    val courseHandicap = if (parValid) Math.round(handicapIndex * (slopeValue / 113.0) + (ratingValue - parValue!!)).toInt() else null
+    val strokesLabel = when {
+        courseHandicap == null -> null
+        courseHandicap < 0 -> "+${-courseHandicap}"
+        else -> "$courseHandicap"
+    }
+    val strokesUnit = if (courseHandicap == -1 || courseHandicap == 1) "stroke" else "strokes"
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        shape = RoundedCornerShape(12.dp),
+        color = Color(0xFFE8F3ED),
+        border = BorderStroke(1.dp, mastersGreen.copy(alpha = 0.35f))
     ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded },
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Course Handicap", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = mastersGreen)
-                Icon(
-                    imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                    contentDescription = if (expanded) "Collapse Course Handicap" else "Expand Course Handicap",
-                    tint = mastersGreen
-                )
-            }
-            if (expanded) {
-                Spacer(Modifier.height(10.dp))
-                val filteredCourses = remember(chCourse, courses) {
-                    val q = chCourse.trim()
-                    when {
-                        q.isEmpty() -> courses
-                        courses.any { it.name.equals(q, ignoreCase = true) } -> courses
-                        else -> {
-                            val tokens = q.split(Regex("\\s+")).filter { it.isNotEmpty() }
-                            courses.filter { c -> tokens.all { c.name.contains(it, ignoreCase = true) } }
-                        }
-                    }
-                }
-                ExposedDropdownMenuBox(
-                    expanded = chMenuExpanded && filteredCourses.isNotEmpty(),
-                    onExpandedChange = { chMenuExpanded = it }
-                ) {
-                    OutlinedTextField(
-                        value = chCourse,
-                        onValueChange = {
-                            chCourse = it
-                            chMenuExpanded = true
-                        },
-                        label = { Text("Course / tee") },
-                        placeholder = { Text("Search course or tee") },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = chMenuExpanded) },
-                        modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryEditable),
-                        singleLine = true
-                    )
-                    ExposedDropdownMenu(
-                        expanded = chMenuExpanded && filteredCourses.isNotEmpty(),
-                        onDismissRequest = { chMenuExpanded = false },
-                        modifier = Modifier.heightIn(max = 320.dp)
-                    ) {
-                        filteredCourses.forEach { preset ->
-                            DropdownMenuItem(
-                                text = {
-                                    Column {
-                                        Text(preset.name, fontWeight = FontWeight.Medium)
-                                        Text("Rating ${preset.rating} / Slope ${preset.slope}", style = MaterialTheme.typography.bodySmall)
-                                    }
-                                },
-                                onClick = {
-                                    chCourse = preset.name
-                                    chRating = preset.rating.toString()
-                                    chSlope = preset.slope.toString()
-                                    chMenuExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                // v1.0.7: matching compact "Add course manually" box directly below the calculator's picker.
-                ManualCourseBox(
-                    compact = true,
-                    accentColor = mastersGreen,
-                    onCourseSaved = { saved ->
-                        onSaveCourse(saved)
-                        chCourse = saved.name
-                        chRating = saved.rating.toString()
-                        chSlope = saved.slope.toString()
-                    }
-                )
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
-                        value = chPar,
-                        onValueChange = { input -> chPar = input.filter { it.isDigit() }.take(2) },
-                        label = { Text("Par") },
-                        modifier = Modifier.width(96.dp),
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                    )
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            "Rating ${chRating.ifBlank { "—" }} · Slope ${chSlope.ifBlank { "—" }}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            "From selected course / tee",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                val parValue = chPar.trim().toIntOrNull()
-                val ratingValue = chRating.trim().toDoubleOrNull()
-                val slopeValue = chSlope.trim().toIntOrNull()
-                when {
-                    chCourse.trim().isEmpty() || ratingValue == null || slopeValue == null -> Text(
-                        "Select a course / tee to calculate your Course Handicap.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    parValue == null || parValue !in 54..78 -> Text(
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Column(Modifier.weight(1f)) {
+                if (strokesLabel == null) {
+                    Text(
                         "Par must be between 54 and 78.",
                         style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.error
                     )
-                    else -> {
-                        val courseHandicap = Math.round(handicapIndex * (slopeValue / 113.0) + (ratingValue - parValue)).toInt()
-                        val strokesLabel = if (courseHandicap < 0) "+${-courseHandicap}" else "$courseHandicap"
-                        Text(
-                            "$strokesLabel strokes",
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = mastersGreen
-                        )
-                        Text(
-                            "Based on Index ${String.format(Locale.US, "%.1f", handicapIndex)} · Slope $slopeValue · Rating $ratingValue · Par $parValue",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        if (courseHandicap < 0) {
-                            Text(
-                                "Plus Course Handicap: you give ${-courseHandicap} stroke${if (courseHandicap == -1) "" else "s"} to the course.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+                } else {
+                    Text(
+                        "Course Handicap: $strokesLabel $strokesUnit",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = mastersGreen
+                    )
                 }
+                Text(
+                    "Index ${String.format(Locale.US, "%.1f", handicapIndex)} · Slope $slopeValue · Rating ${rating.trim()} · Par ${par.trim().ifBlank { "—" }}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
+            OutlinedTextField(
+                value = par,
+                onValueChange = { input -> onParChange(input.filter { it.isDigit() }.take(2)) },
+                label = { Text("Par") },
+                modifier = Modifier.width(78.dp),
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = emerald,
+                    focusedLabelColor = emerald,
+                    cursorColor = emerald,
+                    errorBorderColor = MaterialTheme.colorScheme.error,
+                    errorLabelColor = MaterialTheme.colorScheme.error
+                ),
+                isError = !parValid
+            )
         }
     }
 }
 
 /**
- * v1.0.7: "Add course manually" box shown directly below the course picker.
+ * v1.0.7–v1.0.8: "Add course manually" box shown directly below the (now single) course picker.
  * Collapsed by default (header shows a subtle + / expand chevron); tapping expands an
  * inline bordered entry box with Course / tee name, Course rating (50.0..85.0) and
  * Slope rating (55..155). "Use & save course" validates the inputs, hands the new
