@@ -10,12 +10,14 @@ import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.MobileAds
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -294,7 +296,13 @@ fun GolfHandicapApp() {
                         }
                     }
                 }
-                item { CourseHandicapCard(courses = savedCourses, handicapIndex = result.index) }
+                item {
+                    CourseHandicapCard(courses = savedCourses, handicapIndex = result.index, onSaveCourse = { saved ->
+                        val updated = (listOf(saved) + savedCourses.filterNot { it.name.equals(saved.name, ignoreCase = true) }).take(50)
+                        savedCourses = updated
+                        prefs.edit().putString("courses_v1", saveCoursesJson(updated)).apply()
+                    })
+                }
                 item { Text("Add an 18-hole round", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
                 item {
                     OutlinedTextField(
@@ -332,12 +340,6 @@ fun GolfHandicapApp() {
                 }
                 item {
                     Column(Modifier.fillMaxWidth()) {
-                    Text(
-                        "Add course manually if you don't see it from the list",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(4.dp))
                     val filteredCourses = remember(course, savedCourses) {
                         val q = course.trim()
                         when {
@@ -387,6 +389,20 @@ fun GolfHandicapApp() {
                             }
                         }
                     }
+                    // v1.0.7: "Add course manually" box directly below the course picker.
+                    Spacer(Modifier.height(8.dp))
+                    ManualCourseBox(
+                        accentColor = Color(0xFF0B4D31),
+                        onCourseSaved = { saved ->
+                            val updated = (listOf(saved) + savedCourses.filterNot { it.name.equals(saved.name, ignoreCase = true) }).take(50)
+                            savedCourses = updated
+                            prefs.edit().putString("courses_v1", saveCoursesJson(updated)).apply()
+                            course = saved.name
+                            rating = saved.rating.toString()
+                            slope = saved.slope.toString()
+                            courseMenuExpanded = false
+                        }
+                    )
                     }
                 }
                 item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -457,7 +473,7 @@ fun GolfHandicapApp() {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CourseHandicapCard(courses: List<SavedCourse>, handicapIndex: Double?) {
+fun CourseHandicapCard(courses: List<SavedCourse>, handicapIndex: Double?, onSaveCourse: (SavedCourse) -> Unit) {
     val mastersGreen = Color(0xFF0B4D31)
     if (handicapIndex == null) {
         Card(
@@ -551,6 +567,18 @@ fun CourseHandicapCard(courses: List<SavedCourse>, handicapIndex: Double?) {
                     }
                 }
                 Spacer(Modifier.height(8.dp))
+                // v1.0.7: matching compact "Add course manually" box directly below the calculator's picker.
+                ManualCourseBox(
+                    compact = true,
+                    accentColor = mastersGreen,
+                    onCourseSaved = { saved ->
+                        onSaveCourse(saved)
+                        chCourse = saved.name
+                        chRating = saved.rating.toString()
+                        chSlope = saved.slope.toString()
+                    }
+                )
+                Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = chPar,
@@ -610,6 +638,144 @@ fun CourseHandicapCard(courses: List<SavedCourse>, handicapIndex: Double?) {
                             )
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * v1.0.7: "Add course manually" box shown directly below the course picker.
+ * Collapsed by default (header shows a subtle + / expand chevron); tapping expands an
+ * inline bordered entry box with Course / tee name, Course rating (50.0..85.0) and
+ * Slope rating (55..155). "Use & save course" validates the inputs, hands the new
+ * [SavedCourse] to [onCourseSaved] (which saves it to courses_v1 and fills the active
+ * fields), then clears and collapses the box.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ManualCourseBox(
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    accentColor: Color = Color(0xFF0B4D31),
+    onCourseSaved: (SavedCourse) -> Unit
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var ratingText by rememberSaveable { mutableStateOf("") }
+    var slopeText by rememberSaveable { mutableStateOf("") }
+    var error by rememberSaveable { mutableStateOf("") }
+    val emerald = Color(0xFF176B45)
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = emerald,
+        focusedLabelColor = emerald,
+        cursorColor = emerald
+    )
+
+    OutlinedCard(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.55f))
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }
+                .padding(horizontal = 14.dp, vertical = if (compact) 10.dp else 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = null,
+                    tint = accentColor
+                )
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text(
+                        "Add course manually",
+                        style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = accentColor
+                    )
+                    if (!compact) {
+                        Text(
+                            "Can't find your course? Enter it here.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            Icon(
+                imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                contentDescription = if (expanded) "Collapse add course manually" else "Expand add course manually",
+                tint = accentColor
+            )
+        }
+        if (expanded) {
+            HorizontalDivider(color = accentColor.copy(alpha = 0.25f))
+            Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it; if (error.isNotEmpty()) error = "" },
+                    label = { Text("Course / tee name") },
+                    placeholder = { Text("e.g. Oakmont CC (Blue)") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    colors = fieldColors
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = ratingText,
+                        onValueChange = { input ->
+                            ratingText = input.filter { it.isDigit() || it == '.' }.take(5)
+                            if (error.isNotEmpty()) error = ""
+                        },
+                        label = { Text("Course rating") },
+                        placeholder = { Text("e.g. 72.4") },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        colors = fieldColors
+                    )
+                    OutlinedTextField(
+                        value = slopeText,
+                        onValueChange = { input ->
+                            slopeText = input.filter { it.isDigit() }.take(3)
+                            if (error.isNotEmpty()) error = ""
+                        },
+                        label = { Text("Slope rating") },
+                        placeholder = { Text("e.g. 132") },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        colors = fieldColors
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                Button(
+                    onClick = {
+                        val cleanName = name.trim()
+                        val r = ratingText.trim().toDoubleOrNull()
+                        val sl = slopeText.trim().toIntOrNull()
+                        error = when {
+                            cleanName.isEmpty() -> "Enter a course / tee name."
+                            r == null || r !in 50.0..85.0 -> "Course rating must be between 50.0 and 85.0."
+                            sl == null || sl !in 55..155 -> "Slope rating must be between 55 and 155."
+                            else -> ""
+                        }
+                        if (error.isEmpty()) {
+                            onCourseSaved(SavedCourse(cleanName, r!!, sl!!))
+                            name = ""; ratingText = ""; slopeText = ""; expanded = false
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = emerald)
+                ) { Text("Use & save course") }
+                if (error.isNotEmpty()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
