@@ -1,5 +1,6 @@
 package com.hosungna.golfhandicap
 
+import android.app.DatePickerDialog
 import android.os.Bundle
 import android.view.ViewGroup
 import androidx.compose.ui.viewinterop.AndroidView
@@ -9,19 +10,30 @@ import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.MobileAds
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Calendar
+import java.util.Locale
 import kotlin.math.floor
 import kotlin.math.round
 
@@ -260,15 +272,29 @@ fun GolfHandicapApp() {
         ) { padding ->
             LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(18.dp)) {
-                            Text("ESTIMATED HANDICAP INDEX", style = MaterialTheme.typography.labelMedium)
-                            Text(result.index?.let { String.format("%.1f", it) } ?: "—", style = MaterialTheme.typography.displayLarge, fontWeight = FontWeight.Bold)
-                            Text(result.message)
-                            Text("${rounds.size} rounds saved", style = MaterialTheme.typography.bodySmall)
+                    // v1.0.6: Masters emerald & gold index card (matches the emerald launcher icon #0B4D31).
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF0B4D31)), modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                            Text(
+                                "ESTIMATED HANDICAP INDEX",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color(0xFFD8B86A),
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.4.sp
+                            )
+                            Text(
+                                result.index?.let { String.format("%.1f", it) } ?: "—",
+                                style = MaterialTheme.typography.displayLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                            Text(result.message, color = Color.White.copy(alpha = 0.92f))
+                            Spacer(Modifier.height(4.dp))
+                            Text("${rounds.size} rounds saved", style = MaterialTheme.typography.bodySmall, color = Color(0xFFD8B86A))
                         }
                     }
                 }
+                item { CourseHandicapCard(courses = savedCourses, handicapIndex = result.index) }
                 item { Text("Add an 18-hole round", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
                 item {
                     OutlinedTextField(
@@ -278,7 +304,30 @@ fun GolfHandicapApp() {
                         placeholder = { Text("e.g. 12282026") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        trailingIcon = {
+                            IconButton(onClick = {
+                                val cal = Calendar.getInstance()
+                                if (validateDateInput(date) == null) {
+                                    cal.set(
+                                        date.substring(4, 8).toInt(),
+                                        date.substring(0, 2).toInt() - 1,
+                                        date.substring(2, 4).toInt()
+                                    )
+                                }
+                                DatePickerDialog(
+                                    context,
+                                    { _, year, month, dayOfMonth ->
+                                        date = String.format(Locale.US, "%02d%02d%04d", month + 1, dayOfMonth, year)
+                                    },
+                                    cal.get(Calendar.YEAR),
+                                    cal.get(Calendar.MONTH),
+                                    cal.get(Calendar.DAY_OF_MONTH)
+                                ).show()
+                            }) {
+                                Icon(Icons.Default.DateRange, contentDescription = "Pick date from calendar")
+                            }
+                        }
                     )
                 }
                 item {
@@ -395,6 +444,172 @@ fun GolfHandicapApp() {
                     Text("Calculation notes", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text("Score Differential = (Adjusted Gross Score − Course Rating − PCC) × 113 ÷ Slope Rating. Differentials are rounded to one decimal. This basic calculator applies the WHS score-count table and 54.0 maximum.", style = MaterialTheme.typography.bodySmall)
                     Text("Not included: 9-hole score pairing, exceptional-score reduction, soft/hard caps, committee adjustments, or official score posting. My Golf Handicap is not affiliated with, endorsed by, or an official GHIN service. This is an estimate, not an official GHIN Handicap Index.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * v1.0.6: Course Handicap calculator, placed right under the index card.
+ * WHS formula: Course Handicap = round(Handicap Index × (Slope Rating ÷ 113) + (Course Rating − Par)).
+ * A plus (negative) result is shown in standard golf notation, e.g. "+2".
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CourseHandicapCard(courses: List<SavedCourse>, handicapIndex: Double?) {
+    val mastersGreen = Color(0xFF0B4D31)
+    if (handicapIndex == null) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            Text(
+                "Add 3 rounds to calculate Course Handicap",
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        return
+    }
+    var expanded by rememberSaveable { mutableStateOf(true) }
+    var chCourse by rememberSaveable { mutableStateOf("") }
+    var chRating by rememberSaveable { mutableStateOf("") }
+    var chSlope by rememberSaveable { mutableStateOf("") }
+    var chPar by rememberSaveable { mutableStateOf("72") }
+    var chMenuExpanded by remember { mutableStateOf(false) }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded },
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Course Handicap", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = mastersGreen)
+                Icon(
+                    imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    contentDescription = if (expanded) "Collapse Course Handicap" else "Expand Course Handicap",
+                    tint = mastersGreen
+                )
+            }
+            if (expanded) {
+                Spacer(Modifier.height(10.dp))
+                val filteredCourses = remember(chCourse, courses) {
+                    val q = chCourse.trim()
+                    when {
+                        q.isEmpty() -> courses
+                        courses.any { it.name.equals(q, ignoreCase = true) } -> courses
+                        else -> {
+                            val tokens = q.split(Regex("\\s+")).filter { it.isNotEmpty() }
+                            courses.filter { c -> tokens.all { c.name.contains(it, ignoreCase = true) } }
+                        }
+                    }
+                }
+                ExposedDropdownMenuBox(
+                    expanded = chMenuExpanded && filteredCourses.isNotEmpty(),
+                    onExpandedChange = { chMenuExpanded = it }
+                ) {
+                    OutlinedTextField(
+                        value = chCourse,
+                        onValueChange = {
+                            chCourse = it
+                            chMenuExpanded = true
+                        },
+                        label = { Text("Course / tee") },
+                        placeholder = { Text("Search course or tee") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = chMenuExpanded) },
+                        modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryEditable),
+                        singleLine = true
+                    )
+                    ExposedDropdownMenu(
+                        expanded = chMenuExpanded && filteredCourses.isNotEmpty(),
+                        onDismissRequest = { chMenuExpanded = false },
+                        modifier = Modifier.heightIn(max = 320.dp)
+                    ) {
+                        filteredCourses.forEach { preset ->
+                            DropdownMenuItem(
+                                text = {
+                                    Column {
+                                        Text(preset.name, fontWeight = FontWeight.Medium)
+                                        Text("Rating ${preset.rating} / Slope ${preset.slope}", style = MaterialTheme.typography.bodySmall)
+                                    }
+                                },
+                                onClick = {
+                                    chCourse = preset.name
+                                    chRating = preset.rating.toString()
+                                    chSlope = preset.slope.toString()
+                                    chMenuExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = chPar,
+                        onValueChange = { input -> chPar = input.filter { it.isDigit() }.take(2) },
+                        label = { Text("Par") },
+                        modifier = Modifier.width(96.dp),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "Rating ${chRating.ifBlank { "—" }} · Slope ${chSlope.ifBlank { "—" }}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            "From selected course / tee",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                val parValue = chPar.trim().toIntOrNull()
+                val ratingValue = chRating.trim().toDoubleOrNull()
+                val slopeValue = chSlope.trim().toIntOrNull()
+                when {
+                    chCourse.trim().isEmpty() || ratingValue == null || slopeValue == null -> Text(
+                        "Select a course / tee to calculate your Course Handicap.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    parValue == null || parValue !in 54..78 -> Text(
+                        "Par must be between 54 and 78.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    else -> {
+                        val courseHandicap = Math.round(handicapIndex * (slopeValue / 113.0) + (ratingValue - parValue)).toInt()
+                        val strokesLabel = if (courseHandicap < 0) "+${-courseHandicap}" else "$courseHandicap"
+                        Text(
+                            "$strokesLabel strokes",
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = mastersGreen
+                        )
+                        Text(
+                            "Based on Index ${String.format(Locale.US, "%.1f", handicapIndex)} · Slope $slopeValue · Rating $ratingValue · Par $parValue",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (courseHandicap < 0) {
+                            Text(
+                                "Plus Course Handicap: you give ${-courseHandicap} stroke${if (courseHandicap == -1) "" else "s"} to the course.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
             }
         }
